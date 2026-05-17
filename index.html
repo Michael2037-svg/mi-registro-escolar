@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Asistencia y Tareas Escolares</title>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --primary-hover: #1557b0;
+            --border: #cbd5e1;
+            --bg-ausente: #f1f5f9;
+            --text-ausente: #94a3b8;
+        }
+        body { 
+            font-family: 'Segoe UI', Arial, sans-serif; 
+            margin: 0; 
+            padding: 30px;
+            background-color: #f8fafc; 
+            color: #1e293b;
+        }
+
+        /* --- ESTILOS DEL MENÚ DE SELECCIÓN --- */
+        .pantalla-inicio {
+            max-width: 450px;
+            margin: 60px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .pantalla-inicio h1 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        .pantalla-inicio p {
+            color: #64748b;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .grupo-control {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        .grupo-control label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #475569;
+            font-size: 14px;
+        }
+        .grupo-control select, .grupo-control input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+            box-sizing: border-box;
+            background-color: #f8fafc;
+        }
+        .btn-ingresar {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s;
+        }
+        .btn-ingresar:hover { background-color: var(--primary-hover); }
+
+        /* --- ESTILOS DE LA PLANILLA --- */
+        .seccion-planilla {
+            display: none; 
+        }
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .info-reporte {
+            display: flex;
+            gap: 20px;
+            margin-top: 5px;
+            font-size: 14px;
+            color: #64748b;
+        }
+        .badge {
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #334155;
+        }
+        .botones-acciones {
+            display: flex;
+            gap: 10px;
+        }
+        .btn-pdf {
+            background-color: #dc2626;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-pdf:hover { background-color: #b91c1c; }
+
+        .btn-backup {
+            background-color: #0d9488;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-backup:hover { background-color: #0f766e; }
+
+        .btn-volver {
+            background-color: #64748b;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-volver:hover { background-color: #475569; }
+        
+        table { 
+            border-collapse: collapse; 
+            width: 100%; 
+            background: white; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td { border: 1px solid var(--border); padding: 10px 5px; text-align: center; }
+        th { background-color: #f1f5f9; color: #475569; font-size: 12px; text-transform: uppercase; }
+        
+        /* Encabezados verticales */
+        .th-vertical {
+            writing-mode: vertical-lr;
+            transform: rotate(180deg);
+            padding: 15px 5px;
+            text-align: left;
+            font-weight: bold;
+        }
+        .col-nombre { text-align: left; font-weight: 600; width: 220px; padding-left: 15px; }
+        
+        /* Celdas de tamaño compacto */
+        .col-asistencia { width: 45px; }
+        .col-nota { width: 110px; }
+        .col-observacion { width: 220px; }
+        
+        select.table-select { 
+            padding: 5px 2px; 
+            font-weight: bold; 
+            border-radius: 4px; 
+            border: 1px solid var(--border);
+            cursor: pointer;
+            text-align: center;
+            font-size: 14px;
+            width: 40px;
+        }
+        select.p-status { color: #16a34a; background-color: #f0fdf4; border-color: #bbf7d0; }
+        select.a-status { color: #dc2626; background-color: #fef2f2; border-color: #fca5a5; }
+        
+        /* Área de texto para observaciones */
+        .txt-obs {
+            width: 95%;
+            min-height: 28px;
+            height: 28px;
+            padding: 4px 6px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 12px;
+            font-family: inherit;
+            box-sizing: border-box;
+            color: #334155;
+            resize: none;
+            overflow-y: hidden;
+            display: block;
+            margin: 0 auto;
+        }
+        .txt-obs:focus {
+            border-color: var(--primary);
+            outline: none;
+            background-color: #fff;
+        }
+        
+        .ausente-row { background-color: var(--bg-ausente); color: var(--text-ausente); }
+        .ausente-row input[type="checkbox"] { pointer-events: none; opacity: 0.1; }
+        .ausente-row .col-nombre { color: var(--text-ausente); }
+        .ausente-row .barra-relleno { background: #cbd5e1 !important; width: 0% !important; }
+        .ausente-row .txt-obs { background-color: #f1f5f9; color: #94a3b8; }
+        
+        input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        
+        /* --- BARRA DE PROGRESO --- */
+        .progreso-contenedor { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .puntos-txt { font-size: 11px; font-weight: bold; color: #64748b; }
+        
+        .barra-progreso-custom {
+            width: 90px;
+            height: 12px;
+            background-color: #e2e8f0;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+        .barra-relleno {
+            height: 100%;
+            width: 100%;
+            background: #16a34a;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        @media print {
+            body { background: white; padding: 0; margin: 0; }
+            .pantalla-inicio, .botones-acciones { display: none !important; }
+            .seccion-planilla { display: block !important; }
+            table { box-shadow: none; }
+            select.table-select { border: none; appearance: none; -webkit-appearance: none; background: transparent; padding: 0; width: auto; }
+            
+            /* Ajustes para que la observación se lea completa en el PDF */
+            .txt-obs { 
+                border: none; 
+                background: transparent; 
+                padding: 0; 
+                width: 100%; 
+                height: auto !important; 
+                min-height: 0;
+                overflow: visible; 
+                white-space: pre-wrap;
+                word-wrap: break-word;
+                text-align: left;
+            }
+            .barra-progreso-custom, .barra-relleno { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ================= PANTALLA DE INICIO (MENÚ) ================= -->
+    <div id="menu-inicial" class="pantalla-inicio">
+        <h1>Registro de Clase</h1>
+        <p>Selecciona los datos para la sesión académica</p>
+        
+        <div class="grupo-control">
+            <label for="input-fecha">Fecha de la clase:</label>
+            <input type="date" id="input-fecha">
+        </div>
+
+        <div class="grupo-control">
+            <label for="select-materia">Curso / Materia:</label>
+            <select id="select-materia">
+                <option value="7° Grado - Historia y Geografía">7° Grado - Historia y Geografía</option>
+                <option value="8° Grado - Historia y Geografía">8° Grado - Historia y Geografía</option>
+                <option value="8° Grado - Informática">8° Grado - Informática</option>
+                <option value="9° Grado - Historia y Geografía">9° Grado - Historia y Geografía</option>
+                <option value="9° Grado - Informática">9° Grado - Informática</option>
+                <option value="9° Grado - Formación Ética y Ciudadana">9° Grado - Formación Ética y Ciudadana</option>
+                <option value="1° Curso - Historia y Geografía">1° Curso - Historia y Geografía</option>
+                <option value="2° Curso - Historia y Geografía">2° Curso - Historia y Geografía</option>
+                <option value="2° Curso - Filosofía">2° Curso - Filosofía</option>
+                <option value="3° Curso - Historia y Geografía">3° Curso - Historia y Geografía</option>
+                <option value="3° Curso - Política">3° Curso - Política</option>
+                <option value="3° Curso - Sociología">3° Curso - Sociología</option>
+            </select>
+        </div>
+
+        <button class="btn-ingresar" onclick="entrarAPlanilla()">Abrir Registro Escolar →</button>
+    </div>
+
+
+    <!-- ================= SECCIÓN DE LA PLANILLA ================= -->
+    <div id="seccion-planilla" class="seccion-planilla">
+        <div class="header-container">
+            <div>
+                <h2 style="margin:0;">Control de Asistencia y Actividades</h2>
+                <div class="info-reporte">
+                    <span>Fecha: <span id="reporte-fecha" class="badge"></span></span>
+                    <span>Clase: <span id="reporte-curso" class="badge"></span></span>
+                </div>
+            </div>
+            <div class="botones-acciones">
+                <button class="btn-volver" onclick="volverAlMenu()">⬅ Volver al Menú</button>
+                <button class="btn-backup" onclick="exportarBackup()">💾 Exportar Todo</button>
+                <button class="btn-backup" onclick="document.getElementById('input-file').click()">📂 Importar Copia</button>
+                <input type="file" id="input-file" style="display:none;" onchange="importarBackup(event)">
+                <button class="btn-pdf" onclick="exportarPDF()">📥 Guardar PDF</button>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-nombre">Estudiante</th>
+                    <th class="th-vertical col-asistencia">Asistencia</th>
+                    <th class="th-vertical">Actividad 1</th>
+                    <th class="th-vertical">Actividad 2</th>
+                    <th class="th-vertical">Actividad 3</th>
+                    <th class="th-vertical">Actividad 4</th>
+                    <th class="th-vertical">Actividad 5</th>
+                    <th class="th-vertical">Actividad 6</th>
+                    <th class="th-vertical">Actividad 7</th>
+                    <th class="th-vertical">Actividad 8</th>
+                    <th class="th-vertical">Actividad 9</th>
+                    <th class="th-vertical">Actividad 10</th>
+                    <th class="th-vertical col-nota">Nota / Puntaje</th>
+                    <th class="col-observacion">Observaciones</th>
+                </tr>
+            </thead>
+            <tbody id="tabla-cuerpo">
+                <!-- Generado por JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        const alumnos = [
+            "Álvarez, Juan", "Benítez, María", "Castro, Carlos", "Díaz, Ana", "Espínola, Luis",
+            "Fernández, Elena", "Gómez, Pedro", "López, Laura", "Martínez, Jorge", "Ramírez, Sofía"
+        ];
+
+        let fechaClave = "";
+        let cursoClave = "";
+        let storageKey = "";
+
+        document.getElementById('input-fecha').valueAsDate = new Date();
+
+        function entrarAPlanilla() {
+            fechaClave = document.getElementById('input-fecha').value;
+            cursoClave = document.getElementById('select-materia').value;
+
+            if(!fechaClave) {
+                alert("Por favor, selecciona una fecha válida.");
+                return;
+            }
+
+            storageKey = `planilla_${fechaClave}_${cursoClave}`;
+
+            const partesFecha = fechaClave.split('-');
+            const fechaObjeto = new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]);
+            const opciones = { year: 'numeric', month: 'long', day: 'numeric' };
+            
+            document.getElementById('reporte-fecha').innerText = fechaObjeto.toLocaleDateString('es-ES', opciones);
+            document.getElementById('reporte-curso').innerText = cursoClave;
+
+            document.getElementById('menu-inicial').style.display = 'none';
+            document.getElementById('seccion-planilla').style.display = 'block';
+
+            construirTabla();
+        }
+
+        function volverAlMenu() {
+            document.getElementById('seccion-planilla').style.display = 'none';
+            document.getElementById('menu-inicial').style.display = 'block';
+        }
+
+        function construirTabla() {
+            const cuerpo = document.getElementById('tabla-cuerpo');
+            cuerpo.innerHTML = ""; 
+
+            const datosGuardados = localStorage.getItem(storageKey);
+            let estadoPrevia = datosGuardados ? JSON.parse(datosGuardados) : null;
+
+            alumnos.forEach((nombre, index) => {
+                const id = index + 1;
+                
+                let asistenciaDefault = "P";
+                let casillasChecked = Array(10).fill(true);
+                let obsDefault = "";
+
+                if (estadoPrevia && estadoPrevia[id]) {
+                    asistenciaDefault = estadoPrevia[id].asistencia;
+                    casillasChecked = estadoPrevia[id].actividades;
+                    obsDefault = estadoPrevia[id].observacion || "";
+                }
+
+                let filaHtml = `
+                    <tr id="fila-${id}" class="${asistenciaDefault === 'A' ? 'ausente-row' : ''}">
+                        <td class="col-nombre">${nombre}</td>
+                        <td class="col-asistencia">
+                            <select onchange="actualizarAsistencia(${id})" id="asistencia-${id}" class="table-select ${asistenciaDefault === 'P' ? 'p-status' : 'a-status'}">
+                                <option value="P" ${asistenciaDefault === 'P' ? 'selected' : ''}>P</option>
+                                <option value="A" ${asistenciaDefault === 'A' ? 'selected' : ''}>A</option>
+                            </select>
+                        </td>
+                `;
+                
+                for (let t = 1; t <= 10; t++) {
+                    let isChecked = casillasChecked[t-1] ? 'checked' : '';
+                    filaHtml += `<td><input type="checkbox" onchange="cambioManualCasilla(${id})" id="t${t}-${id}" ${isChecked}></td>`;
+                }
+
+                filaHtml += `
+                        <td class="col-nota">
+                            <div class="progreso-contenedor">
+                                <div class="barra-progreso-custom">
+                                    <div id="bar-${id}" class="barra-relleno"></div>
+                                </div>
+                                <span class="puntos-txt" id="txt-${id}">0 / 10 Pts (0%)</span>
+                            </div>
+                        </td>
+                        <td class="col-observacion">
+                            <textarea id="obs-${id}" class="txt-obs" placeholder="Anotar..." oninput="ajustarAlturaYGuardar(this)">${obsDefault}</textarea>
+                        </td>
+                    </tr>
+                `;
+                cuerpo.innerHTML += filaHtml;
+                
+                calcularProgreso(id, false); 
+            });
+
+            // Ajustar altura inicial de los cuadros de texto cargados
+            setTimeout(() => {
+                document.querySelectorAll('.txt-obs').forEach(el => ajustarAltura(el));
+            }, 50);
+        }
+
+        function ajustarAltura(elemento) {
+            elemento.style.height = '28px'; // Reseteo
+            if (elemento.scrollHeight > 28) {
+                elemento.style.height = elemento.scrollHeight + 'px'; // Crece si el texto lo requiere
+            }
+        }
+
+        function ajustarAlturaYGuardar(elemento) {
+            ajustarAltura(elemento);
+            guardarEnStorage();
+        }
+
+        function cambioManualCasilla(id) {
+            calcularProgreso(id, true);
+        }
+
+        function calcularProgreso(id, guardar = true) {
+            const estadoAsistencia = document.getElementById(`asistencia-${id}`).value;
+            const barraRelleno = document.getElementById(`bar-${id}`);
+            const texto = document.getElementById(`txt-${id}`);
+            
+            if (estadoAsistencia === 'A') {
+                barraRelleno.style.width = "0%";
+                barraRelleno.style.backgroundColor = "#cbd5e1";
+                texto.innerText = "0 / 10 Pts (0%)";
+                if(guardar) guardarEnStorage();
+                return;
+            }
+
+            let puntos = 0;
+            for (let t = 1; t <= 10; t++) {
+                if (document.getElementById(`t${t}-${id}`).checked) {
+                    puntos++;
+                }
+            }
+            
+            let porcentaje = puntos * 10;
+            barraRelleno.style.width = `${porcentaje}%`;
+            
+            let tonoHue = (porcentaje / 100) * 120; 
+            barraRelleno.style.backgroundColor = `hsl(${tonoHue}, 75%, 42%)`;
+            texto.innerText = `${puntos} / 10 Pts (${porcentaje}%)`;
+
+            if(guardar) guardarEnStorage();
+        }
+
+        function actualizarAsistencia(id) {
+            const selector = document.getElementById(`asistencia-${id}`);
+            const fila = document.getElementById(`fila-${id}`);
+            
+            if (selector.value === 'A') {
+                selector.className = 'table-select a-status';
+                fila.classList.add('ausente-row');
+                for (let t = 1; t <= 10; t++) {
+                    document.getElementById(`t${t}-${id}`).checked = false;
+                }
+            } else {
+                selector.className = 'table-select p-status';
+                fila.classList.remove('ausente-row');
+                for (let t = 1; t <= 10; t++) {
+                    document.getElementById(`t${t}-${id}`).checked = true;
+                }
+            }
+            calcularProgreso(id, true);
+        }
+
+        function guardarEnStorage() {
+            let datosPlanilla = {};
+            alumnos.forEach((_, index) => {
+                const id = index + 1;
+                const asistencia = document.getElementById(`asistencia-${id}`).value;
+                const observacion = document.getElementById(`obs-${id}`).value;
+                
+                let actividades = [];
+                for (let t = 1; t <= 10; t++) {
+                    actividades.push(document.getElementById(`t${t}-${id}`).checked);
+                }
+                
+                datosPlanilla[id] = { 
+                    asistencia: asistencia, 
+                    actividades: actividades,
+                    observacion: observacion 
+                };
+            });
+            localStorage.setItem(storageKey, JSON.stringify(datosPlanilla));
+        }
+
+        function exportarBackup() {
+            let todasLasPlanillas = {};
+            for (let i = 0; i < localStorage.length; i++) {
+                let clave = localStorage.key(i);
+                if (clave.startsWith("planilla_")) {
+                    todasLasPlanillas[clave] = localStorage.getItem(clave);
+                }
+            }
+            
+            let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(todasLasPlanillas));
+            let downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "respaldo_asistencias.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarBackup(event) {
+            const input = event.target;
+            const reader = new FileReader();
+            reader.onload = function() {
+                try {
+                    let datosCargados = JSON.parse(reader.result);
+                    for (let clave in datosCargados) {
+                        localStorage.setItem(clave, datosCargados[clave]);
+                    }
+                    alert("¡Copia de seguridad cargada con éxito! Se actualizaron tus registros históricos.");
+                    construirTabla();
+                } catch (e) {
+                    alert("Error al leer el archivo de copia de seguridad.");
+                }
+            };
+            if(input.files[0]) reader.readAsText(input.files[0]);
+        }
+
+        function exportarPDF() {
+            window.print();
+        }
+    </script>
+</body>
+</html>
